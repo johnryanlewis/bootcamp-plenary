@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Who Said It? — Basware Bootcamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',system-ui,sans-serif;background:#120A48;color:#fff;min-height:100vh;-webkit-font-smoothing:antialiased;}
+  input,textarea{font-family:inherit;}
+  input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.25);}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:#6404DA;border-radius:2px;}
+
+  @keyframes fadeSlide{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes barGrow{from{width:0%;}to{width:var(--target-width);}}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  @keyframes revealPop{from{opacity:0;transform:scale(0.94);}to{opacity:1;transform:scale(1);}}
+  @keyframes countUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  #app{min-height:100vh;}
+
+  /* Loading */
+  #loading{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:14px;}
+  .spinner{width:28px;height:28px;border:3px solid #2D2D6B;border-top-color:#6404DA;border-radius:50%;animation:spin 0.8s linear infinite;}
+
+  /* Chooser */
+  #chooser{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;position:relative;overflow:hidden;}
+  .chooser-tick{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:480px;height:480px;opacity:0.04;pointer-events:none;}
+  .chooser-inner{text-align:center;max-width:480px;width:100%;position:relative;z-index:1;}
+  .chooser-brand{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+  .chooser-title{font-size:36px;font-weight:900;line-height:1.05;letter-spacing:-0.02em;margin-bottom:6px;}
+  .chooser-title span{color:#04D3AA;}
+  .chooser-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:36px;letter-spacing:0.5px;}
+  .chooser-btn{width:100%;border:none;border-radius:2px;padding:17px 24px;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:10px;letter-spacing:0.3px;font-family:'Inter',system-ui,sans-serif;}
+  .btn-purple{background:#6404DA;color:#fff;}
+  .btn-teal{background:#04D3AA;color:#120A48;}
+
+  /* Topbar */
+  .topbar{background:#1c1262;border-bottom:2px solid #6404DA;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+  .topbar-title{font-size:15px;font-weight:900;}
+  .topbar-sub{font-size:10px;color:#04D3AA;font-weight:700;letter-spacing:1.5px;margin-top:2px;}
+  .topbar-right{display:flex;gap:8px;align-items:center;}
+  .btn-sm{border:none;border-radius:2px;padding:6px 12px;font-weight:700;font-size:11px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;white-space:nowrap;}
+  .btn-sm-ghost{background:transparent;color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.2);}
+  .btn-sm-ghost:hover{color:#fff;border-color:rgba(255,255,255,0.5);}
+  .btn-sm-teal{background:#04D3AA;color:#120A48;}
+  .btn-sm-purple{background:#6404DA;color:#fff;}
+  .btn-sm-pink{background:#FA6496;color:#fff;}
+  .brand-tag .name{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;}
+  .brand-tag .tagline{font-size:9px;color:rgba(255,255,255,0.4);}
+
+  /* ── BIG SCREEN ── */
+  #bigscreen{display:flex;flex-direction:column;height:100vh;}
+  .bigscreen-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 60px;overflow:hidden;}
+
+  /* Waiting state */
+  .waiting-wrap{text-align:center;}
+  .waiting-brand{font-size:13px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;}
+  .waiting-title{font-size:52px;font-weight:900;line-height:1.05;letter-spacing:-0.03em;margin-bottom:12px;}
+  .waiting-title span{color:#04D3AA;}
+  .waiting-sub{font-size:16px;color:rgba(255,255,255,0.45);}
+  .waiting-pulse{font-size:13px;color:rgba(255,255,255,0.25);margin-top:24px;animation:pulse 2s infinite;letter-spacing:2px;text-transform:uppercase;}
+
+  /* Active question */
+  .question-wrap{width:100%;max-width:900px;text-align:center;}
+  .question-eyebrow{font-size:12px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:20px;}
+  .question-statement{font-size:42px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#fff;margin-bottom:16px;min-height:120px;display:flex;align-items:center;justify-content:center;}
+  .question-statement.with-quote::before{content:'\201C';color:#6404DA;font-size:72px;line-height:0.5;vertical-align:-0.4em;margin-right:8px;font-weight:900;}
+  .question-statement.with-quote::after{content:'\201D';color:#6404DA;font-size:72px;line-height:0.5;vertical-align:-0.4em;margin-left:8px;font-weight:900;}
+  .vote-count{font-size:14px;color:rgba(255,255,255,0.35);margin-bottom:32px;letter-spacing:1px;}
+
+  /* Results bars */
+  .results-wrap{width:100%;max-width:800px;}
+  .result-row{display:flex;align-items:center;gap:16px;margin-bottom:14px;animation:countUp 0.4s ease both;}
+  .result-label{font-size:14px;font-weight:700;color:rgba(255,255,255,0.7);width:200px;text-align:right;flex-shrink:0;}
+  .result-bar-wrap{flex:1;background:rgba(255,255,255,0.07);border-radius:2px;height:36px;position:relative;overflow:hidden;}
+  .result-bar{height:100%;border-radius:2px;transition:width 0.6s cubic-bezier(.2,.6,.2,1);}
+  .bar-basware{background:linear-gradient(90deg,#6404DA,#8B5CF6);}
+  .bar-competitor{background:linear-gradient(90deg,#FA6496,#f97316);}
+  .bar-notsure{background:linear-gradient(90deg,#549CFF,#04D3AA);}
+  .result-pct{font-size:22px;font-weight:900;width:64px;flex-shrink:0;animation:countUp 0.4s ease both;}
+  .result-votes{font-size:12px;color:rgba(255,255,255,0.3);width:60px;flex-shrink:0;}
+
+  /* Hidden results (pre-reveal) */
+  .hidden-results{text-align:center;padding:20px 0;}
+  .hidden-label{font-size:13px;font-weight:700;color:rgba(255,255,255,0.3);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+  .live-vote-count{font-size:64px;font-weight:900;color:#04D3AA;line-height:1;animation:countUp 0.2s ease;}
+  .live-vote-sub{font-size:14px;color:rgba(255,255,255,0.3);margin-top:8px;letter-spacing:1px;text-transform:uppercase;}
+
+  /* Closed state */
+  .closed-banner{background:rgba(250,100,150,0.1);border:1px solid rgba(250,100,150,0.3);border-radius:2px;padding:8px 20px;font-size:12px;font-weight:700;color:#FA6496;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;display:inline-block;}
+
+  /* Bottom bar */
+  .bigscreen-footer{background:#1c1262;border-top:1px solid rgba(100,4,218,0.3);padding:12px 32px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+  .footer-qcount{font-size:12px;color:rgba(255,255,255,0.3);}
+  .footer-brand{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;}
+
+  /* ── FACILITATOR ── */
+  #facscreen{display:flex;flex-direction:column;min-height:100vh;}
+  .fac-body{flex:1;padding:20px;max-width:800px;margin:0 auto;width:100%;overflow-y:auto;}
+
+  /* Question cards */
+  .fac-q-card{background:#1c1262;border-radius:2px;border:1px solid rgba(100,4,218,0.3);margin-bottom:12px;overflow:hidden;transition:border-color 0.15s;}
+  .fac-q-card.active-q{border-color:#04D3AA;box-shadow:0 0 0 1px #04D3AA;}
+  .fac-q-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .fac-q-num{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+  .fac-q-text{font-size:14px;font-weight:600;color:#fff;line-height:1.5;flex:1;}
+  .fac-q-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+  .fac-q-meta{padding:0 16px 12px;display:flex;gap:12px;align-items:center;}
+  .fac-q-votes{font-size:11px;color:rgba(255,255,255,0.4);}
+  .status-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+  .status-waiting{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4);}
+  .status-open{background:rgba(4,211,170,0.12);color:#04D3AA;border:1px solid rgba(4,211,170,0.3);}
+  .status-closed{background:rgba(250,100,150,0.12);color:#FA6496;border:1px solid rgba(250,100,150,0.3);}
+  .status-revealed{background:rgba(100,4,218,0.15);color:#8B5CF6;border:1px solid rgba(100,4,218,0.3);}
+
+  /* Add question form */
+  .add-q-form{background:#1c1262;border-radius:2px;border:1px dashed rgba(100,4,218,0.4);padding:16px;margin-bottom:12px;}
+  .add-q-label{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:block;}
+  .add-q-textarea{width:100%;background:#120A48;border:1px solid rgba(100,4,218,0.4);border-radius:2px;color:#fff;font-size:14px;padding:10px 12px;outline:none;resize:vertical;min-height:80px;line-height:1.6;margin-bottom:10px;}
+  .add-q-row{display:flex;gap:8px;align-items:center;}
+  .add-q-check{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,0.5);cursor:pointer;}
+  .add-q-btn{background:#6404DA;color:#fff;border:none;border-radius:2px;padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;margin-left:auto;}
+  .add-q-btn:disabled{opacity:0.35;cursor:default;}
+
+  /* ── AUDIENCE ── */
+  #audscreen{display:flex;flex-direction:column;min-height:100vh;}
+  .aud-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;max-width:540px;margin:0 auto;width:100%;}
+
+  /* Waiting for question */
+  .aud-waiting{text-align:center;}
+  .aud-waiting-title{font-size:22px;font-weight:800;margin-bottom:8px;}
+  .aud-waiting-sub{font-size:14px;color:rgba(255,255,255,0.45);line-height:1.6;}
+  .aud-waiting-pulse{font-size:12px;color:rgba(255,255,255,0.2);margin-top:20px;animation:pulse 2s infinite;letter-spacing:2px;text-transform:uppercase;}
+
+  /* Active question audience view */
+  .aud-q-label{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;text-align:center;}
+  .aud-statement{font-size:20px;font-weight:700;line-height:1.5;color:#fff;text-align:center;margin-bottom:32px;padding:20px 24px;background:#1c1262;border-radius:2px;border:1px solid rgba(100,4,218,0.3);}
+
+  /* Vote buttons */
+  .vote-buttons{width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
+  .vote-btn{width:100%;border:2px solid transparent;border-radius:2px;padding:18px 20px;font-weight:800;font-size:16px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;transition:transform 0.1s,opacity 0.15s;text-align:center;}
+  .vote-btn:active{transform:scale(0.98);}
+  .vote-btn.vb-basware{background:#6404DA;color:#fff;}
+  .vote-btn.vb-competitor{background:#FA6496;color:#fff;}
+  .vote-btn.vb-notsure{background:transparent;color:rgba(255,255,255,0.7);border-color:rgba(255,255,255,0.2);}
+  .vote-btn.selected{border-color:#fff!important;opacity:1;}
+  .vote-btn.unselected{opacity:0.4;}
+
+  /* Voted confirmation */
+  .voted-badge{background:rgba(4,211,170,0.1);border:1px solid #04D3AA;border-radius:2px;padding:12px 16px;color:#04D3AA;font-weight:700;font-size:14px;text-align:center;margin-bottom:16px;animation:fadeSlide 0.2s ease;}
+  .voted-change{font-size:12px;color:rgba(255,255,255,0.3);text-align:center;margin-top:8px;}
+
+  /* Closed audience */
+  .aud-closed{text-align:center;padding:20px;}
+  .aud-closed-icon{font-size:40px;margin-bottom:12px;}
+  .aud-closed-title{font-size:20px;font-weight:800;margin-bottom:8px;}
+  .aud-closed-sub{font-size:14px;color:rgba(255,255,255,0.45);}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+  .modal-box{background:#1c1262;border:1px solid #6404DA;border-radius:2px;padding:24px;width:100%;max-width:500px;animation:fadeSlide 0.2s ease;}
+  .modal-title{font-size:17px;font-weight:900;margin-bottom:4px;}
+  .modal-sub{font-size:13px;color:rgba(255,255,255,0.45);margin-bottom:16px;}
+  .modal-textarea{width:100%;background:#120A48;border:1px solid #6404DA;border-radius:2px;color:#fff;font-size:14px;padding:10px 12px;outline:none;resize:vertical;min-height:100px;line-height:1.6;margin-bottom:14px;font-family:'Inter',system-ui,sans-serif;}
+  .modal-warn{background:rgba(250,100,150,0.1);border:1px solid rgba(250,100,150,0.3);border-radius:2px;padding:12px 14px;color:#FA6496;font-size:13px;margin-bottom:20px;line-height:1.5;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+  .modal-btn-cancel{background:transparent;color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.2);border-radius:2px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+  .modal-btn-save{background:#6404DA;color:#fff;border:none;border-radius:2px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+  .modal-btn-delete{background:#FA6496;color:#fff;border:none;border-radius:2px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',system-ui,sans-serif;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loading">
+    <div style="font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:3px;">BASWARE</div>
+    <div class="spinner"></div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.45);">Loading...</div>
+  </div>
+</div>
+
+<script>
+// ── Firebase ──────────────────────────────────────────────────────────────
+firebase.initializeApp({
+  apiKey: "AIzaSyCRP3BlUNvrfGn2v_U8CWKBbKdyz-RAN6I",
+  authDomain: "bootcamp-plenary.firebaseapp.com",
+  databaseURL: "https://bootcamp-plenary-default-rtdb.firebaseio.com",
+  projectId: "bootcamp-plenary",
+  storageBucket: "bootcamp-plenary.firebasestorage.app",
+  messagingSenderId: "778175650392",
+  appId: "1:778175650392:web:99638c6f22a0e034cb882d"
+}, "bootcamp-quiz-app");
+var db = firebase.app("bootcamp-quiz-app").database();
+var QUIZ_REF = db.ref("bootcamp-quiz");
+
+// ── Default statements ────────────────────────────────────────────────────
+// Facilitator should replace these with real ones before the session
+var DEFAULT_QUESTIONS = [
+  { text: "Now it all just happens.", useQuotes: false },
+  { text: "The last mile of finance transformation.", useQuotes: true },
+  { text: "Automate everything. Everywhere.", useQuotes: true },
+  { text: "Full compliance. Complete control.", useQuotes: true },
+  { text: "AI-powered. Human-guided.", useQuotes: true }
+];
+
+// ── State ─────────────────────────────────────────────────────────────────
+// Firebase shape:
+// { questions: [{id,text,useQuotes,status:'waiting'|'open'|'closed'|'revealed',votes:{uid:{answer}}}], activeIdx: null|number }
+// status: waiting=not started, open=accepting votes, closed=voting done, revealed=showing results on big screen
+
+var appState = null;
+var screen = "loading"; // loading | chooser | bigscreen | facilitator | audience
+var voterId = null; // anonymous per-device ID stored in localStorage
+
+// Get or create a voter ID
+try {
+  voterId = localStorage.getItem("bq-voter-id");
+  if (!voterId) {
+    voterId = "v-" + Date.now() + "-" + Math.floor(Math.random() * 999999);
+    localStorage.setItem("bq-voter-id", voterId);
+  }
+} catch(e) { voterId = "v-" + Math.random(); }
+
+function defaultState() {
+  return {
+    activeIdx: -1,
+    questions: DEFAULT_QUESTIONS.map(function(q, i) {
+      return { id: "q" + i, text: q.text, useQuotes: q.useQuotes || false, status: "waiting", votes: {} };
+    })
+  };
+}
+
+function stripNulls(obj) {
+  return JSON.parse(JSON.stringify(obj, function(k,v){ return v===null?undefined:v; }));
+}
+
+function saveState(s, cb) {
+  appState = s;
+  QUIZ_REF.set(stripNulls(s), function(err) {
+    if (err) console.error("Save failed:", err);
+    else if (cb) cb();
+  });
+}
+
+// Timeout
+setTimeout(function() {
+  if (screen === "loading") {
+    document.getElementById("loading").innerHTML =
+      '<div style="font-size:13px;color:rgba(255,255,255,0.4);">Could not connect. <a href="javascript:location.reload()" style="color:#04D3AA;">Retry</a></div>';
+  }
+}, 8000);
+
+// Firebase listener
+QUIZ_REF.on("value", function(snap) {
+  var data = snap.val();
+  if (!data) {
+    appState = defaultState();
+    QUIZ_REF.set(stripNulls(appState));
+  } else {
+    appState = data;
+    if (!Array.isArray(appState.questions)) appState.questions = defaultState().questions;
+    if (appState.activeIdx === undefined) appState.activeIdx = -1;
+  }
+  if (screen === "loading") {
+    screen = "chooser";
+    render();
+  } else {
+    rerenderCurrent();
+  }
+}, function(err) {
+  document.getElementById("loading").innerHTML =
+    '<div style="font-size:13px;color:rgba(255,255,255,0.4);">Error: '+err.message+'</div>';
+});
+
+var rerenderTimer = null;
+var userFocused = false;
+document.addEventListener("focusin", function(e){ if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT") userFocused=true; });
+document.addEventListener("focusout", function(e){ if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT") userFocused=false; });
+
+function rerenderCurrent() {
+  clearTimeout(rerenderTimer);
+  rerenderTimer = setTimeout(function() {
+    if (userFocused) { rerenderTimer = setTimeout(rerenderCurrent, 800); return; }
+    if (screen === "bigscreen")   renderBigScreen();
+    if (screen === "facilitator") renderFacilitator();
+    if (screen === "audience")    renderAudience();
+  }, 150);
+}
+
+// ── Router ────────────────────────────────────────────────────────────────
+function render() {
+  if (screen === "chooser")     renderChooser();
+  if (screen === "bigscreen")   renderBigScreen();
+  if (screen === "facilitator") renderFacilitator();
+  if (screen === "audience")    renderAudience();
+}
+
+// ── CHOOSER ───────────────────────────────────────────────────────────────
+function renderChooser() {
+  document.getElementById("app").innerHTML =
+    '<div id="chooser">' +
+      '<svg class="chooser-tick" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M15 60 L48 93 L105 27" stroke="#6404DA" stroke-width="10" fill="none" stroke-linecap="square" stroke-linejoin="miter"/>' +
+      '</svg>' +
+      '<div class="chooser-inner">' +
+        '<div class="chooser-brand">Basware Bootcamp</div>' +
+        '<div class="chooser-title">Who Said <span>It?</span></div>' +
+        '<div class="chooser-sub">Basware · Competitor · Not Sure</div>' +
+        '<button class="chooser-btn btn-purple" onclick="goScreen(\'bigscreen\')">Big Screen</button>' +
+        '<button class="chooser-btn btn-teal" onclick="goScreen(\'facilitator\')">Facilitator Controls</button>' +
+        '<button class="chooser-btn" style="background:transparent;border:1px solid rgba(255,255,255,0.18);color:rgba(255,255,255,0.65);font-size:14px;padding:16px;" onclick="goScreen(\'audience\')">Cast Your Vote (Audience)</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function goScreen(s) { screen = s; render(); }
+
+// ── BIG SCREEN ────────────────────────────────────────────────────────────
+function renderBigScreen() {
+  var qs = appState.questions || [];
+  var activeIdx = appState.activeIdx;
+  var activeQ = (activeIdx >= 0 && activeIdx < qs.length) ? qs[activeIdx] : null;
+
+  var bodyHTML;
+  if (!activeQ) {
+    bodyHTML =
+      '<div class="waiting-wrap">' +
+        '<div class="waiting-brand">Basware Bootcamp</div>' +
+        '<div class="waiting-title">Who Said <span>It?</span></div>' +
+        '<div class="waiting-sub">Scan the QR code to cast your votes</div>' +
+        '<div class="waiting-pulse">Waiting for first question...</div>' +
+      '</div>';
+  } else {
+    var votes = activeQ.votes || {};
+    var voteArr = Object.values(votes);
+    var total = voteArr.length;
+    var counts = { basware: 0, competitor: 0, notsure: 0 };
+    voteArr.forEach(function(v){ if(counts[v.answer]!==undefined) counts[v.answer]++; });
+
+    var pct = function(c){ return total === 0 ? 0 : Math.round(c / total * 100); };
+    var pBasware    = pct(counts.basware);
+    var pCompetitor = pct(counts.competitor);
+    var pNotsure    = pct(counts.notsure);
+
+    var statusBanner = activeQ.status === "closed" || activeQ.status === "revealed"
+      ? '<div style="margin-bottom:16px;"><span class="closed-banner">Voting closed</span></div>' : '';
+
+    var questionHTML =
+      '<div class="question-wrap">' +
+        statusBanner +
+        '<div class="question-eyebrow">Question ' + (activeIdx + 1) + ' of ' + qs.length + '</div>' +
+        '<div class="question-statement' + (activeQ.useQuotes ? ' with-quote' : '') + '">' + esc(activeQ.text) + '</div>' +
+        '<div class="vote-count">' + total + ' vote' + (total !== 1 ? 's' : '') + ' cast</div>';
+
+    if (activeQ.status === "revealed") {
+      questionHTML +=
+        '<div class="results-wrap">' +
+          resultRow("Basware said it", pBasware, counts.basware, total, "bar-basware", 0) +
+          resultRow("A competitor said it", pCompetitor, counts.competitor, total, "bar-competitor", 0.1) +
+          resultRow("Not sure", pNotsure, counts.notsure, total, "bar-notsure", 0.2) +
+        '</div>';
+    } else {
+      questionHTML +=
+        '<div class="hidden-results">' +
+          '<div class="hidden-label">Votes received</div>' +
+          '<div class="live-vote-count">' + total + '</div>' +
+          '<div class="live-vote-sub">' + (activeQ.status === "open" ? "Voting open" : "Voting closed") + '</div>' +
+        '</div>';
+    }
+    questionHTML += '</div>';
+    bodyHTML = questionHTML;
+  }
+
+  document.getElementById("app").innerHTML =
+    '<div id="bigscreen">' +
+      '<div class="topbar">' +
+        '<div><div class="topbar-title">Who Said It? — Basware Bootcamp</div>' +
+        '<div class="topbar-sub">BIG SCREEN VIEW</div></div>' +
+        '<div class="topbar-right">' +
+          '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
+          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bigscreen-body">' + bodyHTML + '</div>' +
+      '<div class="bigscreen-footer">' +
+        '<div class="footer-qcount">' + qs.length + ' questions · ' + qs.filter(function(q){return q.status==="revealed";}).length + ' revealed</div>' +
+        '<div class="footer-brand">BASWARE BOOTCAMP</div>' +
+      '</div>' +
+    '</div>';
+}
+
+function resultRow(label, pct, count, total, barClass, delay) {
+  return '<div class="result-row" style="animation-delay:' + delay + 's">' +
+    '<div class="result-label">' + esc(label) + '</div>' +
+    '<div class="result-bar-wrap">' +
+      '<div class="result-bar ' + barClass + '" style="width:' + pct + '%"></div>' +
+    '</div>' +
+    '<div class="result-pct" style="color:' + (pct === Math.max(pct, 0) ? '#fff' : 'rgba(255,255,255,0.6)') + '">' + pct + '%</div>' +
+    '<div class="result-votes">' + count + ' vote' + (count !== 1 ? 's' : '') + '</div>' +
+  '</div>';
+}
+
+// ── FACILITATOR ───────────────────────────────────────────────────────────
+var facNewText = "";
+var facNewQuotes = true;
+
+function renderFacilitator() {
+  var qs = appState.questions || [];
+  var activeIdx = appState.activeIdx;
+
+  var cardsHTML = qs.map(function(q, i) {
+    var votes = q.votes || {};
+    var total = Object.keys(votes).length;
+    var isActive = i === activeIdx;
+    var statusLabel = { waiting:"Waiting", open:"Open", closed:"Closed", revealed:"Revealed" }[q.status] || q.status;
+    var statusClass = "status-" + q.status;
+
+    var actions = "";
+    if (q.status === "waiting") {
+      actions += '<button class="btn-sm btn-sm-teal" onclick="openQuestion('+i+')">Open Voting</button>';
+    }
+    if (q.status === "open") {
+      actions += '<button class="btn-sm btn-sm-pink" onclick="closeQuestion('+i+')">Close Voting</button>';
+    }
+    if (q.status === "closed") {
+      actions += '<button class="btn-sm btn-sm-purple" onclick="revealQuestion('+i+')">Reveal Results</button>';
+      actions += '<button class="btn-sm btn-sm-ghost" onclick="openQuestion('+i+')" style="margin-left:0;">Reopen</button>';
+    }
+    if (q.status === "revealed") {
+      actions += '<button class="btn-sm btn-sm-ghost" onclick="resetQuestion('+i+')">Reset</button>';
+    }
+    actions += '<button class="btn-sm btn-sm-ghost" onclick="editQuestion('+i+')">Edit</button>';
+    actions += '<button class="btn-sm btn-sm-ghost" style="color:rgba(250,100,150,0.7);border-color:rgba(250,100,150,0.3);" onclick="deleteQuestion('+i+')">Delete</button>';
+
+    return '<div class="fac-q-card' + (isActive ? ' active-q' : '') + '">' +
+      '<div class="fac-q-header">' +
+        '<div style="flex:1;">' +
+          '<div class="fac-q-num">Q' + (i+1) + (isActive ? ' · Active on big screen' : '') + '</div>' +
+          '<div class="fac-q-text">' + esc(q.text) + '</div>' +
+        '</div>' +
+        '<div class="fac-q-actions">' + actions + '</div>' +
+      '</div>' +
+      '<div class="fac-q-meta">' +
+        '<span class="status-pill ' + statusClass + '">' + statusLabel + '</span>' +
+        '<span class="fac-q-votes">' + total + ' vote' + (total !== 1 ? 's' : '') + '</span>' +
+        (i !== activeIdx ? '<button class="btn-sm btn-sm-ghost" onclick="setActive('+i+')" style="font-size:10px;">Show on Big Screen</button>' : '') +
+      '</div>' +
+    '</div>';
+  }).join("");
+
+  var addFormHTML =
+    '<div class="add-q-form">' +
+      '<label class="add-q-label">Add a statement</label>' +
+      '<textarea id="new-q-text" class="add-q-textarea" placeholder="Enter the statement..." oninput="facNewText=this.value">' + esc(facNewText) + '</textarea>' +
+      '<div class="add-q-row">' +
+        '<label class="add-q-check">' +
+          '<input type="checkbox" id="new-q-quotes" ' + (facNewQuotes ? 'checked' : '') + ' onchange="facNewQuotes=this.checked" style="margin-right:4px;"/>' +
+          'Show with quote marks' +
+        '</label>' +
+        '<button class="add-q-btn" onclick="addQuestion()" ' + (!facNewText.trim() ? 'disabled' : '') + '>Add Statement</button>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById("app").innerHTML =
+    '<div id="facscreen">' +
+      '<div class="topbar">' +
+        '<div><div class="topbar-title">Who Said It? — Controls</div>' +
+        '<div class="topbar-sub">FACILITATOR</div></div>' +
+        '<div class="topbar-right">' +
+          '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
+          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fac-body">' +
+        addFormHTML +
+        (qs.length === 0 ? '<div style="text-align:center;padding:40px;color:rgba(255,255,255,0.25);font-style:italic;">No statements yet. Add one above.</div>' : cardsHTML) +
+      '</div>' +
+    '</div>';
+
+  var ta = document.getElementById("new-q-text");
+  if (ta) ta.addEventListener("input", function(){ facNewText = ta.value; });
+}
+
+function setActive(idx) {
+  saveState(Object.assign({}, appState, { activeIdx: idx }));
+}
+
+function openQuestion(idx) {
+  var qs = appState.questions.map(function(q, i) {
+    return i === idx ? Object.assign({}, q, { status: "open" }) : q;
+  });
+  saveState(Object.assign({}, appState, { questions: qs, activeIdx: idx }));
+}
+
+function closeQuestion(idx) {
+  var qs = appState.questions.map(function(q, i) {
+    return i === idx ? Object.assign({}, q, { status: "closed" }) : q;
+  });
+  saveState(Object.assign({}, appState, { questions: qs }));
+}
+
+function revealQuestion(idx) {
+  var qs = appState.questions.map(function(q, i) {
+    return i === idx ? Object.assign({}, q, { status: "revealed" }) : q;
+  });
+  saveState(Object.assign({}, appState, { questions: qs }));
+}
+
+function resetQuestion(idx) {
+  var qs = appState.questions.map(function(q, i) {
+    return i === idx ? Object.assign({}, q, { status: "waiting", votes: {} }) : q;
+  });
+  saveState(Object.assign({}, appState, { questions: qs }));
+}
+
+function addQuestion() {
+  var text = facNewText.trim();
+  if (!text) return;
+  var newQ = { id: "q" + Date.now(), text: text, useQuotes: facNewQuotes, status: "waiting", votes: {} };
+  var qs = (appState.questions || []).concat([newQ]);
+  facNewText = "";
+  saveState(Object.assign({}, appState, { questions: qs }));
+}
+
+function editQuestion(idx) {
+  var q = appState.questions[idx];
+  var ov = document.createElement("div"); ov.className = "modal-overlay";
+  ov.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-title">Edit Statement</div>' +
+      '<div class="modal-sub">Q' + (idx+1) + '</div>' +
+      '<textarea id="edit-q-text" class="modal-textarea">' + esc(q.text) + '</textarea>' +
+      '<div class="modal-actions">' +
+        '<button class="modal-btn-cancel" id="m-cancel">Cancel</button>' +
+        '<button class="modal-btn-save" id="m-save">Save</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click", function(e){ if(e.target===ov) ov.remove(); });
+  document.getElementById("m-cancel").onclick = function(){ ov.remove(); };
+  document.getElementById("m-save").onclick = function(){
+    var newText = document.getElementById("edit-q-text").value.trim();
+    if (!newText) return;
+    var qs = appState.questions.map(function(question, i){
+      return i === idx ? Object.assign({}, question, { text: newText }) : question;
+    });
+    ov.remove();
+    saveState(Object.assign({}, appState, { questions: qs }));
+  };
+}
+
+function deleteQuestion(idx) {
+  var q = appState.questions[idx];
+  var ov = document.createElement("div"); ov.className = "modal-overlay";
+  ov.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-title">Delete Statement</div>' +
+      '<div class="modal-warn">"' + esc(q.text.substring(0,80)) + (q.text.length>80?'…':'') + '"<br><br>This will also delete all votes for this question. Cannot be undone.</div>' +
+      '<div class="modal-actions">' +
+        '<button class="modal-btn-cancel" id="m-cancel">Cancel</button>' +
+        '<button class="modal-btn-delete" id="m-confirm">Delete</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click", function(e){ if(e.target===ov) ov.remove(); });
+  document.getElementById("m-cancel").onclick = function(){ ov.remove(); };
+  document.getElementById("m-confirm").onclick = function(){
+    var qs = appState.questions.filter(function(_, i){ return i !== idx; });
+    var newActive = appState.activeIdx === idx ? -1 : (appState.activeIdx > idx ? appState.activeIdx - 1 : appState.activeIdx);
+    ov.remove();
+    saveState(Object.assign({}, appState, { questions: qs, activeIdx: newActive }));
+  };
+}
+
+// ── AUDIENCE ──────────────────────────────────────────────────────────────
+function renderAudience() {
+  var qs = appState.questions || [];
+  var activeIdx = appState.activeIdx;
+  var activeQ = (activeIdx >= 0 && activeIdx < qs.length) ? qs[activeIdx] : null;
+
+  var bodyHTML;
+
+  if (!activeQ || activeQ.status === "waiting") {
+    bodyHTML =
+      '<div class="aud-waiting">' +
+        '<div class="aud-waiting-title">Who Said It?</div>' +
+        '<div class="aud-waiting-sub">The next statement is coming up.<br>Get ready to vote.</div>' +
+        '<div class="aud-waiting-pulse">Waiting for question...</div>' +
+      '</div>';
+  } else if (activeQ.status === "revealed") {
+    // Show results to audience too
+    var votes = activeQ.votes || {};
+    var voteArr = Object.values(votes);
+    var total = voteArr.length;
+    var counts = { basware: 0, competitor: 0, notsure: 0 };
+    voteArr.forEach(function(v){ if(counts[v.answer]!==undefined) counts[v.answer]++; });
+    var pct = function(c){ return total===0?0:Math.round(c/total*100); };
+
+    bodyHTML =
+      '<div style="width:100%;animation:fadeSlide 0.3s ease;">' +
+        '<div class="aud-q-label">Results</div>' +
+        '<div class="aud-statement">' + esc(activeQ.text) + '</div>' +
+        '<div style="width:100%;">' +
+          resultRow("Basware said it", pct(counts.basware), counts.basware, total, "bar-basware", 0) +
+          resultRow("A competitor said it", pct(counts.competitor), counts.competitor, total, "bar-competitor", 0.1) +
+          resultRow("Not sure", pct(counts.notsure), counts.notsure, total, "bar-notsure", 0.2) +
+        '</div>' +
+      '</div>';
+  } else if (activeQ.status === "closed") {
+    bodyHTML =
+      '<div class="aud-closed">' +
+        '<div class="aud-closed-title">Voting Closed</div>' +
+        '<div class="aud-closed-sub">Results coming up on the big screen.</div>' +
+      '</div>';
+  } else {
+    // Open — show voting UI
+    var myVote = activeQ.votes && activeQ.votes[voterId] ? activeQ.votes[voterId].answer : null;
+    var hasVoted = !!myVote;
+
+    var votedMsg = hasVoted
+      ? '<div class="voted-badge">Vote recorded.</div><div class="voted-change">Changed your mind? Tap another option.</div>'
+      : '';
+
+    bodyHTML =
+      '<div style="width:100%;animation:fadeSlide 0.3s ease;">' +
+        '<div class="aud-q-label">Question ' + (activeIdx+1) + ' of ' + qs.length + '</div>' +
+        '<div class="aud-statement">' + esc(activeQ.text) + '</div>' +
+        votedMsg +
+        '<div class="vote-buttons">' +
+          voteBtn("Basware said it", "basware", "vb-basware", myVote) +
+          voteBtn("A competitor said it", "competitor", "vb-competitor", myVote) +
+          voteBtn("Not sure", "notsure", "vb-notsure", myVote) +
+        '</div>' +
+      '</div>';
+  }
+
+  document.getElementById("app").innerHTML =
+    '<div id="audscreen">' +
+      '<div class="topbar">' +
+        '<div><div class="topbar-title">Who Said It?</div>' +
+        '<div class="topbar-sub">BASWARE BOOTCAMP</div></div>' +
+        '<div class="topbar-right">' +
+          '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
+          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="aud-body">' + bodyHTML + '</div>' +
+    '</div>';
+
+  // Bind vote buttons
+  document.querySelectorAll(".vote-btn").forEach(function(btn) {
+    btn.onclick = function() { castVote(btn.dataset.answer); };
+  });
+}
+
+function voteBtn(label, answer, colorClass, myVote) {
+  var isSelected = myVote === answer;
+  var hasVoted = !!myVote;
+  var cls = "vote-btn " + colorClass +
+    (isSelected ? " selected" : (hasVoted ? " unselected" : ""));
+  return '<button class="' + cls + '" data-answer="' + answer + '">' + esc(label) + '</button>';
+}
+
+function castVote(answer) {
+  var activeIdx = appState.activeIdx;
+  if (activeIdx < 0) return;
+  var q = appState.questions[activeIdx];
+  if (!q || q.status !== "open") return;
+
+  // Write vote directly to Firebase (more efficient than writing full state for 250 concurrent voters)
+  var voteRef = db.ref("bootcamp-quiz/questions/" + activeIdx + "/votes/" + voterId);
+  voteRef.set({ answer: answer });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

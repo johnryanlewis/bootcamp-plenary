@@ -3,18 +3,21 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Who Said It? — Basware Bootcamp</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<title>Who Said It? · Basware Bootcamp</title>
+<link rel="stylesheet" href="_ds/basware-brand-7e62478d-2a59-42a0-9052-8e7b9c1c1f62/colors_and_type.css">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:'Inter',system-ui,sans-serif;background:#120A48;color:#fff;min-height:100vh;-webkit-font-smoothing:antialiased;}
   input,textarea{font-family:inherit;}
+  a{color:#04D3AA;}a:hover{color:#fff;}
+  h1,.chooser-title,.waiting-title,.question-statement,.topbar-title,.aud-waiting-title,.aud-closed-title,.live-vote-count,.result-pct{font-family:var(--font-display,'Inter'),system-ui,sans-serif;}
+  button{transition:opacity .12s,transform .12s cubic-bezier(.2,.6,.2,1),color .12s,border-color .12s;}
+  button:active:not(:disabled){transform:translateY(1px);}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #04D3AA;outline-offset:2px;}
   input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.25);}
-  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:#6404DA;border-radius:2px;}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:#6404DA;border-radius:3px;}
 
   @keyframes fadeSlide{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
   @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
@@ -32,20 +35,21 @@
 
   /* Chooser */
   #chooser{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;position:relative;overflow:hidden;}
-  .chooser-tick{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);width:480px;height:480px;opacity:0.04;pointer-events:none;}
+  .chooser-tick{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);width:520px;height:520px;opacity:0.05;pointer-events:none;}
   .chooser-inner{text-align:center;max-width:480px;width:100%;position:relative;z-index:1;}
   .chooser-brand{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
-  .chooser-title{font-size:36px;font-weight:900;line-height:1.05;letter-spacing:-0.02em;margin-bottom:6px;}
+  .chooser-title{font-size:44px;font-weight:800;line-height:1;letter-spacing:-0.03em;text-wrap:balance;margin-bottom:8px;}
   .chooser-title span{color:#04D3AA;}
-  .chooser-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:36px;letter-spacing:0.5px;}
-  .chooser-btn{width:100%;border:none;border-radius:2px;padding:17px 24px;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:10px;letter-spacing:0.3px;font-family:'Inter',system-ui,sans-serif;}
+  .chooser-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-bottom:10px;letter-spacing:1px;}
+  .chooser-divider{width:40px;height:2px;background:#6404DA;margin:0 auto 32px;}
+  .chooser-btn{width:100%;border:none;border-radius:2px;padding:17px 24px;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:12px;letter-spacing:0.3px;font-family:'Inter',system-ui,sans-serif;}
   .btn-purple{background:#6404DA;color:#fff;}
   .btn-teal{background:#04D3AA;color:#120A48;}
 
   /* Topbar */
-  .topbar{background:#1c1262;border-bottom:2px solid #6404DA;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
-  .topbar-title{font-size:15px;font-weight:900;}
-  .topbar-sub{font-size:10px;color:#04D3AA;font-weight:700;letter-spacing:1.5px;margin-top:2px;}
+  .topbar{background:#1c1262;border-bottom:1px solid rgba(255,255,255,0.12);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+  .topbar-title{font-size:17px;font-weight:900;letter-spacing:-0.02em;}
+  .topbar-sub{font-size:11px;color:#04D3AA;font-weight:700;letter-spacing:1.5px;margin-top:2px;}
   .topbar-right{display:flex;gap:8px;align-items:center;}
   .btn-sm{border:none;border-radius:2px;padding:6px 12px;font-weight:700;font-size:11px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;white-space:nowrap;}
   .btn-sm-ghost{background:transparent;color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.2);}
@@ -53,8 +57,9 @@
   .btn-sm-teal{background:#04D3AA;color:#120A48;}
   .btn-sm-purple{background:#6404DA;color:#fff;}
   .btn-sm-pink{background:#FA6496;color:#fff;}
-  .brand-tag .name{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;}
-  .brand-tag .tagline{font-size:9px;color:rgba(255,255,255,0.4);}
+  .brand-logo{height:22px;width:auto;display:block;}
+  .brand-tag .name{font-size:12px;font-weight:700;color:#04D3AA;letter-spacing:2px;}
+  .brand-tag .tagline{font-size:11px;color:rgba(255,255,255,0.4);}
 
   /* ── BIG SCREEN ── */
   #bigscreen{display:flex;flex-direction:column;height:100vh;}
@@ -63,7 +68,7 @@
   /* Waiting state */
   .waiting-wrap{text-align:center;}
   .waiting-brand{font-size:13px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;}
-  .waiting-title{font-size:52px;font-weight:900;line-height:1.05;letter-spacing:-0.03em;margin-bottom:12px;}
+  .waiting-title{font-size:64px;font-weight:800;text-wrap:balance;line-height:1.05;letter-spacing:-0.03em;margin-bottom:12px;}
   .waiting-title span{color:#04D3AA;}
   .waiting-sub{font-size:16px;color:rgba(255,255,255,0.45);}
   .waiting-pulse{font-size:13px;color:rgba(255,255,255,0.25);margin-top:24px;animation:pulse 2s infinite;letter-spacing:2px;text-transform:uppercase;}
@@ -71,7 +76,7 @@
   /* Active question */
   .question-wrap{width:100%;max-width:900px;text-align:center;}
   .question-eyebrow{font-size:12px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:20px;}
-  .question-statement{font-size:42px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#fff;margin-bottom:16px;min-height:120px;display:flex;align-items:center;justify-content:center;}
+  .question-statement{text-wrap:balance;font-size:48px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:#fff;margin-bottom:16px;min-height:120px;display:flex;align-items:center;justify-content:center;}
   .question-statement.with-quote::before{content:'\201C';color:#6404DA;font-size:72px;line-height:0.5;vertical-align:-0.4em;margin-right:8px;font-weight:900;}
   .question-statement.with-quote::after{content:'\201D';color:#6404DA;font-size:72px;line-height:0.5;vertical-align:-0.4em;margin-left:8px;font-weight:900;}
   .vote-count{font-size:14px;color:rgba(255,255,255,0.35);margin-bottom:32px;letter-spacing:1px;}
@@ -82,11 +87,11 @@
   .result-label{font-size:14px;font-weight:700;color:rgba(255,255,255,0.7);width:200px;text-align:right;flex-shrink:0;}
   .result-bar-wrap{flex:1;background:rgba(255,255,255,0.07);border-radius:2px;height:36px;position:relative;overflow:hidden;}
   .result-bar{height:100%;border-radius:2px;transition:width 0.4s cubic-bezier(.2,.6,.2,1);}
-  .bar-basware{background:linear-gradient(90deg,#6404DA,#8B5CF6);}
-  .bar-competitor{background:linear-gradient(90deg,#FA6496,#f97316);}
-  .bar-notsure{background:linear-gradient(90deg,#549CFF,#04D3AA);}
-  .result-pct{font-size:22px;font-weight:900;width:64px;flex-shrink:0;animation:countUp 0.4s ease both;}
-  .result-votes{font-size:12px;color:rgba(255,255,255,0.3);width:60px;flex-shrink:0;}
+  .bar-basware{background:#6404DA;}
+  .bar-competitor{background:#FA6496;}
+  .bar-notsure{background:#549CFF;}
+  .result-pct{font-size:24px;font-weight:800;width:64px;flex-shrink:0;animation:countUp 0.4s ease both;}
+  .result-votes{font-size:12px;color:rgba(255,255,255,0.45);width:60px;flex-shrink:0;}
 
   /* Hidden results (pre-reveal) */
   .hidden-results{text-align:center;padding:20px 0;}
@@ -102,28 +107,50 @@
   .footer-qcount{font-size:12px;color:rgba(255,255,255,0.3);}
   .footer-brand{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;}
 
+  /* ── SUMMARY ── */
+  #sumscreen{display:flex;flex-direction:column;min-height:100vh;}
+  .sum-body{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:40px 32px 48px;}
+  .sum-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-bottom:32px;flex-wrap:wrap;}
+  .sum-eyebrow{font-size:12px;font-weight:700;color:#04D3AA;letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;}
+  .sum-title{font-family:var(--font-display,'Inter'),system-ui,sans-serif;font-size:48px;font-weight:800;line-height:1.05;letter-spacing:-0.03em;text-wrap:balance;max-width:640px;}
+  .sum-stat{background:#1c1262;border:1px solid rgba(255,255,255,0.1);border-top:3px solid #04D3AA;border-radius:2px;padding:20px 28px;text-align:left;min-width:260px;}
+  .sum-stat-num{font-family:var(--font-display,'Inter'),system-ui,sans-serif;font-size:64px;font-weight:800;line-height:1;letter-spacing:-0.03em;color:#04D3AA;}
+  .sum-stat-lbl{font-size:13px;color:rgba(255,255,255,0.6);margin-top:8px;line-height:1.5;max-width:240px;}
+  .sum-legend{display:flex;gap:24px;margin-bottom:16px;flex-wrap:wrap;}
+  .sum-legend span{display:flex;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,0.7);}
+  .sum-legend i{width:14px;height:14px;border-radius:2px;display:block;}
+  .sum-row{background:#1c1262;border:1px solid rgba(255,255,255,0.1);border-top:3px solid rgba(100,4,218,0.6);border-radius:2px;padding:20px 24px;margin-bottom:12px;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.6fr) 72px;gap:24px;align-items:center;animation:fadeSlide 0.3s cubic-bezier(.2,.6,.2,1) both;}
+  .sum-num{font-family:var(--font-display,'Inter'),system-ui,sans-serif;font-size:32px;font-weight:800;color:#04D3AA;letter-spacing:-0.02em;}
+  .sum-text{font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.01em;text-wrap:balance;}
+  .sum-bar{display:flex;height:44px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,0.07);}
+  .sum-seg{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;transition:width 0.4s cubic-bezier(.2,.6,.2,1);min-width:0;overflow:hidden;}
+  .sum-seg.s-basware{background:#6404DA;}.sum-seg.s-competitor{background:#FA6496;color:#120A48;}.sum-seg.s-notsure{background:#549CFF;color:#120A48;}
+  .sum-votes{font-size:12px;color:rgba(255,255,255,0.5);text-align:right;}
+  .sum-empty{font-size:13px;color:rgba(255,255,255,0.35);padding-left:4px;}
+  @media(max-width:900px){.sum-row{grid-template-columns:36px minmax(0,1fr);}.sum-bar,.sum-votes{grid-column:1/-1;text-align:left;}}
+
   /* ── FACILITATOR ── */
   #facscreen{display:flex;flex-direction:column;min-height:100vh;}
   .fac-body{flex:1;padding:20px;max-width:800px;margin:0 auto;width:100%;overflow-y:auto;}
 
   /* Question cards */
-  .fac-q-card{background:#1c1262;border-radius:2px;border:1px solid rgba(100,4,218,0.3);margin-bottom:12px;overflow:hidden;transition:border-color 0.15s;}
-  .fac-q-card.active-q{border-color:#04D3AA;box-shadow:0 0 0 1px #04D3AA;}
+  .fac-q-card{background:#1c1262;border-radius:2px;border:1px solid rgba(255,255,255,0.1);border-top:3px solid rgba(100,4,218,0.6);margin-bottom:12px;overflow:hidden;transition:border-color 0.15s;}
+  .fac-q-card.active-q{border-color:rgba(255,255,255,0.1);border-top-color:#04D3AA;}
   .fac-q-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
-  .fac-q-num{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+  .fac-q-num{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
   .fac-q-text{font-size:14px;font-weight:600;color:#fff;line-height:1.5;flex:1;}
   .fac-q-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
   .fac-q-meta{padding:0 16px 12px;display:flex;gap:12px;align-items:center;}
-  .fac-q-votes{font-size:11px;color:rgba(255,255,255,0.4);}
-  .status-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+  .fac-q-votes{font-size:12px;color:rgba(255,255,255,0.5);}
+  .status-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:4px;}
   .status-waiting{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4);}
   .status-open{background:rgba(4,211,170,0.12);color:#04D3AA;border:1px solid rgba(4,211,170,0.3);}
   .status-closed{background:rgba(250,100,150,0.12);color:#FA6496;border:1px solid rgba(250,100,150,0.3);}
   .status-revealed{background:rgba(100,4,218,0.15);color:#8B5CF6;border:1px solid rgba(100,4,218,0.3);}
 
   /* Add question form */
-  .add-q-form{background:#1c1262;border-radius:2px;border:1px dashed rgba(100,4,218,0.4);padding:16px;margin-bottom:12px;}
-  .add-q-label{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:block;}
+  .add-q-form{background:#1c1262;border-radius:2px;border:1px solid rgba(255,255,255,0.1);border-top:3px solid #6404DA;padding:16px;margin-bottom:12px;}
+  .add-q-label{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;display:block;}
   .add-q-textarea{width:100%;background:#120A48;border:1px solid rgba(100,4,218,0.4);border-radius:2px;color:#fff;font-size:14px;padding:10px 12px;outline:none;resize:vertical;min-height:80px;line-height:1.6;margin-bottom:10px;}
   .add-q-row{display:flex;gap:8px;align-items:center;}
   .add-q-check{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,0.5);cursor:pointer;}
@@ -141,13 +168,13 @@
   .aud-waiting-pulse{font-size:12px;color:rgba(255,255,255,0.2);margin-top:20px;animation:pulse 2s infinite;letter-spacing:2px;text-transform:uppercase;}
 
   /* Active question audience view */
-  .aud-q-label{font-size:10px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;text-align:center;}
-  .aud-statement{font-size:20px;font-weight:700;line-height:1.5;color:#fff;text-align:center;margin-bottom:32px;padding:20px 24px;background:#1c1262;border-radius:2px;border:1px solid rgba(100,4,218,0.3);}
+  .aud-q-label{font-size:11px;font-weight:700;color:#04D3AA;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;text-align:center;}
+  .aud-statement{font-size:20px;font-weight:700;line-height:1.5;color:#fff;text-align:center;margin-bottom:32px;padding:20px 24px;background:#1c1262;border-radius:2px;border:1px solid rgba(255,255,255,0.1);border-top:3px solid #04D3AA;}
 
   /* Vote buttons */
   .vote-buttons{width:100%;display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
-  .vote-btn{width:100%;border:2px solid transparent;border-radius:2px;padding:18px 20px;font-weight:800;font-size:16px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;transition:transform 0.1s,opacity 0.15s;text-align:center;}
-  .vote-btn:active{transform:scale(0.98);}
+  .vote-btn{width:100%;border:2px solid transparent;border-radius:2px;padding:18px 20px;font-weight:800;font-size:16px;cursor:pointer;font-family:'Inter',system-ui,sans-serif;text-align:center;}
+  
   .vote-btn.vb-basware{background:#6404DA;color:#fff;}
   .vote-btn.vb-competitor{background:#FA6496;color:#fff;}
   .vote-btn.vb-notsure{background:transparent;color:rgba(255,255,255,0.7);border-color:rgba(255,255,255,0.2);}
@@ -165,8 +192,8 @@
   .aud-closed-sub{font-size:14px;color:rgba(255,255,255,0.45);}
 
   /* Modal */
-  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
-  .modal-box{background:#1c1262;border:1px solid #6404DA;border-radius:2px;padding:24px;width:100%;max-width:500px;animation:fadeSlide 0.2s ease;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(18,10,72,0.85);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+  .modal-box{background:#1c1262;border:1px solid rgba(255,255,255,0.1);border-top:3px solid #6404DA;border-radius:2px;padding:24px;width:100%;max-width:500px;animation:fadeSlide 0.2s ease;}
   .modal-title{font-size:17px;font-weight:900;margin-bottom:4px;}
   .modal-sub{font-size:13px;color:rgba(255,255,255,0.45);margin-bottom:16px;}
   .modal-textarea{width:100%;background:#120A48;border:1px solid #6404DA;border-radius:2px;color:#fff;font-size:14px;padding:10px 12px;outline:none;resize:vertical;min-height:100px;line-height:1.6;margin-bottom:14px;font-family:'Inter',system-ui,sans-serif;}
@@ -291,6 +318,7 @@ function rerenderCurrent() {
     if (screen === "bigscreen")   renderBigScreen();
     if (screen === "facilitator") renderFacilitator();
     if (screen === "audience")    renderAudience();
+    if (screen === "summary")     renderSummary();
   }, 150);
 }
 
@@ -300,21 +328,24 @@ function render() {
   if (screen === "bigscreen")   renderBigScreen();
   if (screen === "facilitator") renderFacilitator();
   if (screen === "audience")    renderAudience();
+  if (screen === "summary")     renderSummary();
 }
 
 // ── CHOOSER ───────────────────────────────────────────────────────────────
 function renderChooser() {
   document.getElementById("app").innerHTML =
     '<div id="chooser">' +
-      '<svg class="chooser-tick" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
-        '<path d="M15 60 L48 93 L105 27" stroke="#6404DA" stroke-width="10" fill="none" stroke-linecap="square" stroke-linejoin="miter"/>' +
+      '<svg class="chooser-tick" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
+        '<path fill="#fff" d="M13.89,32.65l10.25,22.1c.8,1.78,3,2.65,4.73,2.65s4.18-1.06,5-2.81L51.42,12c.27-.52,.39-1.05,.39-1.59,0-2.49-2.18-3.76-4.95-3.76-1.78,0-4.09,.77-4.86,2.31l-13.31,34.01-6.71-15.33c-.7-1.54-2.87-2.31-4.65-2.31-2.76,0-5.09,1.27-5.09,3.76,0,.55,1.64,3.56,1.64,3.56h0Z"/>' +
       '</svg>' +
       '<div class="chooser-inner">' +
         '<div class="chooser-brand">Basware Bootcamp</div>' +
         '<div class="chooser-title">Who Said <span>It?</span></div>' +
-        '<div class="chooser-sub">Basware · Competitor · Not Sure</div>' +
+        '<div class="chooser-sub">Basware · Competitor · Not sure</div>' +
+        '<div class="chooser-divider"></div>' +
         '<button class="chooser-btn btn-purple" onclick="goScreen(\'bigscreen\')">Big Screen</button>' +
         '<button class="chooser-btn btn-teal" onclick="goScreen(\'facilitator\')">Facilitator Controls</button>' +
+        '<button class="chooser-btn btn-purple" style="background:transparent;border:1px solid #6404DA;" onclick="goScreen(\'summary\')">Summary</button>' +
         '<button class="chooser-btn" style="background:transparent;border:1px solid rgba(255,255,255,0.18);color:rgba(255,255,255,0.65);font-size:14px;padding:16px;" onclick="goScreen(\'audience\')">Cast Your Vote (Audience)</button>' +
       '</div>' +
     '</div>';
@@ -362,7 +393,7 @@ function renderBigScreen() {
     var statusLabels = { open:"Voting open", closed:"Voting closed", revealed:"Results revealed", waiting:"Not started" };
     var statusColor = statusColors[activeQ.status] || "rgba(255,255,255,0.3)";
     var statusBanner = '<div style="margin-bottom:16px;">' +
-      '<span style="font-size:12px;font-weight:700;color:'+statusColor+';letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border:1px solid '+statusColor+';border-radius:20px;background:'+statusColor+'18;">' +
+      '<span style="font-size:12px;font-weight:700;color:'+statusColor+';letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border:1px solid '+statusColor+';border-radius:4px;background:'+statusColor+'18;">' +
         statusLabels[activeQ.status] +
       '</span></div>';
 
@@ -387,11 +418,11 @@ function renderBigScreen() {
   document.getElementById("app").innerHTML =
     '<div id="bigscreen">' +
       '<div class="topbar">' +
-        '<div><div class="topbar-title">Who Said It? — Basware Bootcamp</div>' +
+        '<div><div class="topbar-title">Who Said It? · Basware Bootcamp</div>' +
         '<div class="topbar-sub">BIG SCREEN VIEW</div></div>' +
         '<div class="topbar-right">' +
           '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
-          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+          '<img src="assets/basware-wordmark-white.png" alt="Basware" class="brand-logo">' +
         '</div>' +
       '</div>' +
       '<div class="bigscreen-body">' + bodyHTML + '</div>' +
@@ -411,6 +442,52 @@ function resultRow(label, pct, count, total, barClass, delay) {
     '<div class="result-pct" style="color:' + (pct === Math.max(pct, 0) ? '#fff' : 'rgba(255,255,255,0.6)') + '">' + pct + '%</div>' +
     '<div class="result-votes">' + count + ' vote' + (count !== 1 ? 's' : '') + '</div>' +
   '</div>';
+}
+
+// ── SUMMARY ───────────────────────────────────────────────────────────────
+function renderSummary() {
+  var qs = appState.questions || [];
+  var leadSum = 0, scored = 0;
+  var rows = qs.map(function(q, i) {
+    var arr = Object.values(q.votes || {});
+    var total = arr.length;
+    var c = { basware: 0, competitor: 0, notsure: 0 };
+    arr.forEach(function(v){ if (c[v.answer] !== undefined) c[v.answer]++; });
+    if (total > 0) { leadSum += Math.max(c.basware, c.competitor, c.notsure) / total; scored++; }
+    var segs = [["basware","s-basware"],["competitor","s-competitor"],["notsure","s-notsure"]].map(function(k){
+      var p = total ? Math.round(c[k[0]] / total * 100) : 0;
+      return '<div class="sum-seg ' + k[1] + '" style="width:' + (total ? c[k[0]] / total * 100 : 0) + '%">' + (p >= 8 ? p + '%' : '') + '</div>';
+    }).join("");
+    return '<div class="sum-row" style="animation-delay:' + (i * 0.05) + 's">' +
+      '<div class="sum-num">' + (i + 1) + '</div>' +
+      '<div class="sum-text">' + (q.useQuotes ? '\u201C' + esc(q.text) + '\u201D' : esc(q.text)) + '</div>' +
+      (total ? '<div class="sum-bar">' + segs + '</div>' : '<div class="sum-empty">No votes yet</div>') +
+      '<div class="sum-votes">' + total + ' vote' + (total !== 1 ? 's' : '') + '</div>' +
+    '</div>';
+  }).join("");
+  var agree = scored ? Math.round(leadSum / scored * 100) : null;
+  document.getElementById("app").innerHTML =
+    '<div id="sumscreen">' +
+      '<div class="topbar">' +
+        '<div><div class="topbar-title">Who Said It? · Summary</div><div class="topbar-sub">ALL STATEMENTS</div></div>' +
+        '<div class="topbar-right">' +
+          '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
+          '<img src="assets/basware-wordmark-white.png" alt="Basware" class="brand-logo">' +
+        '</div>' +
+      '</div>' +
+      '<div class="sum-body">' +
+        '<div class="sum-head">' +
+          '<div><div class="sum-eyebrow">Basware Bootcamp</div><div class="sum-title">Who Said It? Scores Across All Statements</div></div>' +
+          (agree !== null ? '<div class="sum-stat"><div class="sum-stat-num">' + agree + '%</div><div class="sum-stat-lbl">average share of voters who picked the same answer</div></div>' : '') +
+        '</div>' +
+        '<div class="sum-legend">' +
+          '<span><i style="background:#6404DA"></i>Basware said it</span>' +
+          '<span><i style="background:#FA6496"></i>A competitor said it</span>' +
+          '<span><i style="background:#549CFF"></i>Not sure</span>' +
+        '</div>' +
+        rows +
+      '</div>' +
+    '</div>';
 }
 
 // ── FACILITATOR ───────────────────────────────────────────────────────────
@@ -477,11 +554,11 @@ function renderFacilitator() {
   document.getElementById("app").innerHTML =
     '<div id="facscreen">' +
       '<div class="topbar">' +
-        '<div><div class="topbar-title">Who Said It? — Controls</div>' +
+        '<div><div class="topbar-title">Who Said It? · Controls</div>' +
         '<div class="topbar-sub">FACILITATOR</div></div>' +
         '<div class="topbar-right">' +
           '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
-          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+          '<img src="assets/basware-wordmark-white.png" alt="Basware" class="brand-logo">' +
         '</div>' +
       '</div>' +
       '<div class="fac-body">' +
@@ -654,7 +731,7 @@ function renderAudience() {
         '<div class="topbar-sub">BASWARE BOOTCAMP</div></div>' +
         '<div class="topbar-right">' +
           '<button class="btn-sm btn-sm-ghost" onclick="goScreen(\'chooser\')">← Back</button>' +
-          '<div class="brand-tag"><div class="name">BASWARE</div><div class="tagline">Now it all just happens™</div></div>' +
+          '<img src="assets/basware-wordmark-white.png" alt="Basware" class="brand-logo">' +
         '</div>' +
       '</div>' +
       '<div class="aud-body">' + bodyHTML + '</div>' +

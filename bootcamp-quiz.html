@@ -81,7 +81,7 @@
   .result-row{display:flex;align-items:center;gap:16px;margin-bottom:14px;animation:countUp 0.4s ease both;}
   .result-label{font-size:14px;font-weight:700;color:rgba(255,255,255,0.7);width:200px;text-align:right;flex-shrink:0;}
   .result-bar-wrap{flex:1;background:rgba(255,255,255,0.07);border-radius:2px;height:36px;position:relative;overflow:hidden;}
-  .result-bar{height:100%;border-radius:2px;transition:width 0.6s cubic-bezier(.2,.6,.2,1);}
+  .result-bar{height:100%;border-radius:2px;transition:width 0.4s cubic-bezier(.2,.6,.2,1);}
   .bar-basware{background:linear-gradient(90deg,#6404DA,#8B5CF6);}
   .bar-competitor{background:linear-gradient(90deg,#FA6496,#f97316);}
   .bar-notsure{background:linear-gradient(90deg,#549CFF,#04D3AA);}
@@ -320,7 +320,16 @@ function renderChooser() {
     '</div>';
 }
 
-function goScreen(s) { screen = s; render(); }
+var bigScreenInterval = null;
+
+function goScreen(s) {
+  // Clear any existing poll interval
+  if (bigScreenInterval) { clearInterval(bigScreenInterval); bigScreenInterval = null; }
+  screen = s;
+  render();
+  // On big screen, Firebase onValue already pushes updates in real time —
+  // no polling needed. The smooth bar transition handles the visual update.
+}
 
 // ── BIG SCREEN ────────────────────────────────────────────────────────────
 function renderBigScreen() {
@@ -349,8 +358,13 @@ function renderBigScreen() {
     var pCompetitor = pct(counts.competitor);
     var pNotsure    = pct(counts.notsure);
 
-    var statusBanner = activeQ.status === "closed" || activeQ.status === "revealed"
-      ? '<div style="margin-bottom:16px;"><span class="closed-banner">Voting closed</span></div>' : '';
+    var statusColors = { open:"#04D3AA", closed:"#FA6496", revealed:"#8B5CF6", waiting:"rgba(255,255,255,0.3)" };
+    var statusLabels = { open:"Voting open", closed:"Voting closed", revealed:"Results revealed", waiting:"Not started" };
+    var statusColor = statusColors[activeQ.status] || "rgba(255,255,255,0.3)";
+    var statusBanner = '<div style="margin-bottom:16px;">' +
+      '<span style="font-size:12px;font-weight:700;color:'+statusColor+';letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border:1px solid '+statusColor+';border-radius:20px;background:'+statusColor+'18;">' +
+        statusLabels[activeQ.status] +
+      '</span></div>';
 
     var questionHTML =
       '<div class="question-wrap">' +
@@ -359,21 +373,13 @@ function renderBigScreen() {
         '<div class="question-statement' + (activeQ.useQuotes ? ' with-quote' : '') + '">' + esc(activeQ.text) + '</div>' +
         '<div class="vote-count">' + total + ' vote' + (total !== 1 ? 's' : '') + ' cast</div>';
 
-    if (activeQ.status === "revealed") {
-      questionHTML +=
-        '<div class="results-wrap">' +
-          resultRow("Basware said it", pBasware, counts.basware, total, "bar-basware", 0) +
-          resultRow("A competitor said it", pCompetitor, counts.competitor, total, "bar-competitor", 0.1) +
-          resultRow("Not sure", pNotsure, counts.notsure, total, "bar-notsure", 0.2) +
-        '</div>';
-    } else {
-      questionHTML +=
-        '<div class="hidden-results">' +
-          '<div class="hidden-label">Votes received</div>' +
-          '<div class="live-vote-count">' + total + '</div>' +
-          '<div class="live-vote-sub">' + (activeQ.status === "open" ? "Voting open" : "Voting closed") + '</div>' +
-        '</div>';
-    }
+    // Always show live results on the big screen
+    questionHTML +=
+      '<div class="results-wrap">' +
+        resultRow("Basware said it", pBasware, counts.basware, total, "bar-basware", 0) +
+        resultRow("A competitor said it", pCompetitor, counts.competitor, total, "bar-competitor", 0.05) +
+        resultRow("Not sure", pNotsure, counts.notsure, total, "bar-notsure", 0.1) +
+      '</div>';
     questionHTML += '</div>';
     bodyHTML = questionHTML;
   }

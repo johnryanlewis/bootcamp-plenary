@@ -113,6 +113,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #hold.on{opacity:1}#hold svg{width:340px;height:340px;opacity:.1}
 #dryTag{display:none;position:absolute;left:50%;transform:translateX(-50%);top:48px;z-index:30;font:800 20px/1 'Inter';letter-spacing:.22em;color:var(--pink);border:2px solid var(--pink);padding:8px 14px}
 body.is-dry #dryTag{display:block}
+#testTag{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:99;font:800 14px/1 'Inter';letter-spacing:.2em;background:#FFC857;color:#120A48;padding:6px 12px;border-radius:4px;pointer-events:none}
 #offTag{display:none;position:absolute;right:30px;bottom:26px;z-index:30;font:800 20px/1 'Inter';letter-spacing:.2em;background:var(--pink);color:var(--mid);padding:9px 14px}
 #offTag.on{display:block}
 body.idle #stageWrap{cursor:none}
@@ -271,7 +272,8 @@ var BASWARE_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABoQAAAEiCAYAAA
 /* =====================================================================
    CONSTANTS + HELPERS
    ===================================================================== */
-const ROOT_PATH='bootcamp-quiz-v2', OLD_ROOT='bootcamp-quiz';
+const IS_TEST=/[?&]test(?:[=&]|$)/.test(location.search);
+const ROOT_PATH=IS_TEST?'bootcamp-quiz-loadtest':'bootcamp-quiz-v2', OLD_ROOT=IS_TEST?'bootcamp-quiz-none':'bootcamp-quiz';
 const FB_CFG={apiKey:"AIzaSyCRP3BlUNvrfGn2v_U8CWKBbKdyz-RAN6I",authDomain:"bootcamp-plenary.firebaseapp.com",databaseURL:"https://bootcamp-plenary-default-rtdb.firebaseio.com",projectId:"bootcamp-plenary",storageBucket:"bootcamp-plenary.firebasestorage.app",messagingSenderId:"778175650392",appId:"1:778175650392:web:99638c6f22a0e034cb882d"};
 const OLD_DEFAULTS=["Now it all just happens.","The last mile of finance transformation.","Automate everything. Everywhere.","Full compliance. Complete control.","AI-powered. Human-guided."];
 const CODES=['basware','competitor','notsure'];
@@ -290,15 +292,15 @@ const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
 let ME;try{ME=localStorage.getItem('bq-voter-id');if(!ME){ME='v-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*1e9).toString(36);localStorage.setItem('bq-voter-id',ME);}}catch(e){ME='v-'+Math.random().toString(36).slice(2);}
 
 function defaultQuestions(){return [
- {id:'q-1',text:'[Add a Basware line from Gong]',useQuotes:true,answer:'basware',source:'A Basware rep, on a customer call',status:'waiting'},
- {id:'q-2',text:'We are the leading AI platform for accounts payable.',useQuotes:true,answer:'competitor',source:'Vic.ai, company website',status:'waiting'},
- {id:'q-3',text:'[Add a Basware line from Gong]',useQuotes:true,answer:'basware',source:'A Basware rep, on a customer call',status:'waiting'},
- {id:'q-4',text:"Agentic AI handles the work, doesn't just suggest it.",useQuotes:true,answer:'competitor',source:'Medius, company website',status:'waiting'}];}
+ {id:'q-1',text:'We can receive invoices in any flavor, any variety, any channel, read the data and classify it.',useQuotes:true,answer:'basware',source:'A Basware rep, on a customer demo',status:'waiting'},
+ {id:'q-2',text:'AI that reads invoices in any format and language.',useQuotes:true,answer:'competitor',source:'Coupa, company website',status:'waiting'},
+ {id:'q-3',text:'It learns from your invoice processing behavior to make coding, routing and matching smarter over time.',useQuotes:true,answer:'basware',source:'A Basware rep, on a customer call',status:'waiting'},
+ {id:'q-4',text:'AI does the work, so invoices get coded, approved and paid.',useQuotes:true,answer:'competitor',source:'Medius, company website',status:'waiting'}];}
 function demoQuestions(){return [
- {id:'d-1',text:'We turn every invoice into a decision your finance team can trust.',useQuotes:true,answer:'basware',source:'Demo line, said by us',status:'waiting'},
- {id:'d-2',text:'We are the leading AI platform for accounts payable.',useQuotes:true,answer:'competitor',source:'Demo line, said by a competitor',status:'waiting'},
- {id:'d-3',text:'One connected platform for the whole procure-to-pay process.',useQuotes:true,answer:'basware',source:'Demo line, said by us',status:'waiting'},
- {id:'d-4',text:"Agentic AI handles the work, doesn't just suggest it.",useQuotes:true,answer:'competitor',source:'Demo line, said by a competitor',status:'waiting'}];}
+ {id:'d-1',text:'We can receive invoices in any flavor, any variety, any channel, read the data and classify it.',useQuotes:true,answer:'basware',source:'Demo line, said by us',status:'waiting'},
+ {id:'d-2',text:'AI that reads invoices in any format and language.',useQuotes:true,answer:'competitor',source:'Demo line, said by a competitor',status:'waiting'},
+ {id:'d-3',text:'It learns from your invoice processing behavior to make coding, routing and matching smarter over time.',useQuotes:true,answer:'basware',source:'Demo line, said by us',status:'waiting'},
+ {id:'d-4',text:'AI does the work, so invoices get coded, approved and paid.',useQuotes:true,answer:'competitor',source:'Demo line, said by a competitor',status:'waiting'}];}
 
 function normState(raw){
   raw=raw||{};let qs=raw.questions;
@@ -429,7 +431,7 @@ const Live={
     const seedState={view:'lobby',activeIdx:-1,blank:false,joinUrl:'',headline:'auto',sessionStart:SV(),questions:qs||defaultQuestions()};
     this.stateRef.transaction(cur=>cur===null?clean(seedState):undefined);
   },
-  updateState(paths){this.stateRef.update(clean(paths));},
+  updateState(paths){this.stateRef.update(clean(Object.assign({ts:SV()},paths)));},
   setQuestions(arr){this.stateRef.child('questions').set(clean(arr));},
   castVote(qid,code){this.root.child('votes/'+qid+'/'+ME).set(code);},
   clearVotes(qid){this.root.child('votes/'+qid).remove();},
@@ -578,7 +580,7 @@ Screens.stage={
      '<div class="hd"><img class="hd-logo" alt="Basware" src="'+BASWARE_LOGO+'"><div class="hd-r" id="hdR"><div class="hd-lbl" id="hdLbl"></div><div class="pips" id="pips"></div></div></div>'+
      '<section class="view" id="vLobby">'+
        '<div class="lb-title">Who said<br><span>it?</span></div><div class="lb-sub">Your gut. No app. No login.</div>'+
-       '<div class="qr-card"><div id="qr"></div><div class="qr-cta">Scan to join</div><div class="qr-url" id="qrUrl"></div></div>'+
+       '<div class="qr-card"><div id="qr"></div><div class="qr-cta">Scan to join</div></div>'+
        '<div class="lb-count"><span id="lbNum">0</span><span class="lb-num-l">in the room</span></div>'+
      '</section>'+
      '<section class="view" id="vQ" data-s="waiting">'+
@@ -636,13 +638,13 @@ function stageUpdate(){
 }
 function lobbyQR(st){
   let url=st.joinUrl;
-  if(!url){try{const u=new URL(location.href);u.search='?join';u.hash='';url=u.toString();}catch(e){url=location.href;}}
+  if(!url){try{const u=new URL(location.href);u.search='?join'+(IS_TEST?'&test':'');u.hash='';url=u.toString();}catch(e){url=location.href;}}
   if(url===SX.qrKey)return;SX.qrKey=url;
   try{const qr=qrcode(0,'M');qr.addData(url);qr.make();const n=qr.getModuleCount(),m=2;let p='';
     for(let r=0;r<n;r++){let c=0;while(c<n){if(qr.isDark(r,c)){let e=c;while(e<n&&qr.isDark(r,e))e++;p+='M'+(c+m)+' '+(r+m)+'h'+(e-c)+'v1h-'+(e-c)+'z';c=e;}else c++;}}
     SX.qr.innerHTML='<svg viewBox="0 0 '+(n+2*m)+' '+(n+2*m)+'" shape-rendering="crispEdges"><path fill="#120A48" d="'+p+'"/></svg>';
   }catch(e){SX.qr.innerHTML='<div style="font-size:22px;color:#120A48">Link too long for a QR code</div>';}
-  const disp=url.replace(/^https?:\/\//,'').replace(/^www\./,'');document.getElementById('qrUrl').textContent=disp.length>46?disp.slice(0,44)+'…':disp;
+  
 }
 function stageEnter(view,q,status,prev){
   const now=performance.now(),prevStatus=prev.split('|')[2]||'';
@@ -908,7 +910,7 @@ const Aud={
           const who=q.answer==='basware'?'Us':'A competitor',pr=t?pctOf(t[q.answer],t.total):null;
           const head=!mine?'No vote':right?'You called it.':cant?'Fair enough.':'Fooled.';
           const sub=!mine?'It was '+who.toLowerCase()+'.':right?'It was '+who.toLowerCase()+'.':cant?'It was '+who.toLowerCase()+'. That is the point.':'It was '+who.toLowerCase()+'.';
-          inner='<div class="a-rv"><div class="h">'+head+'</div><div class="p">'+sub+'</div>'+(pr!==null?'<div class="p" style="margin-top:10px;opacity:.85">'+pr+'% of the room got it right.</div>':'')+'<div class="stmt">'+esc(q.text)+'</div></div>';
+          inner='<div class="a-rv"><div class="h">'+head+'</div><div class="p">'+sub+'</div>'+(pr!==null?'<div class="p" style="margin-top:10px;opacity:.85">'+pr+'% of the room got it right.</div>':'')+'<div class="stmt">'+esc(q.text)+'</div>'+(q.source?'<div class="p" style="margin-top:10px;opacity:.6;font-size:13px">'+esc(q.source)+'</div>':'')+'</div>';
           const k=q.id+'|revealed';if(Aud.lastKey!==k){Aud.lastKey=k;Aud.vibrate(right?[60]:[25,50,25]);}
         }
       }
@@ -1014,11 +1016,256 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('pointerdown',()=>{if(Snd.on)Snd.init();},{passive:true});
 
+
+/* =====================================================================
+   LOAD TEST (?loadtest): PIN gated, real Firebase connections, test path only
+   ===================================================================== */
+const LT={SALT:'bq-lt:',HASH:'b4a8f5b39ba7e1e646a3dcce2249af8e03dc4da14d652f9704fc20e4c028c565',MAX_VOTERS:250,MAX_RUNS_DAY:3,COOLDOWN_MIN:10,MAX_MIN:12,
+  TEST_ROOT:'bootcamp-quiz-loadtest',META:'loadtest-meta'};
+function sha256js(ascii){
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a)),mp=Math.pow,mw=mp(2,32);let i,j,result='';const words=[],bl=ascii.length*8;
+  let hash=[],k=[],pc=0;const comp={};
+  for(let c=2;pc<64;c++){if(!comp[c]){for(i=0;i<313;i+=c)comp[i]=c;hash[pc]=(mp(c,.5)*mw)|0;k[pc++]=(mp(c,1/3)*mw)|0;}}
+  ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';
+  for(i=0;i<ascii.length;i++){j=ascii.charCodeAt(i);if(j>>8)return '';words[i>>2]|=j<<((3-i)%4)*8;}
+  words[words.length]=((bl/mw)|0);words[words.length]=bl;
+  for(j=0;j<words.length;){const w=words.slice(j,j+=16),old=hash;hash=hash.slice(0,8);
+    for(i=0;i<64;i++){const w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+      const t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      const t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0;}
+    for(i=0;i<8;i++)hash[i]=(hash[i]+old[i])|0;}
+  for(i=0;i<8;i++)for(j=3;j+1;j--){const b=(hash[i]>>(j*8))&255;result+=((b<16)?0:'')+b.toString(16);}
+  return result;
+}
+function sha256hex(s){
+  if(window.crypto&&crypto.subtle&&window.isSecureContext){
+    return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''));}
+  return Promise.resolve(sha256js(s));
+}
+const ltFailGet=()=>{try{return JSON.parse(localStorage.getItem('bq-lt-fail')||'{}');}catch(e){return {};}};
+const ltFailSet=o=>{try{localStorage.setItem('bq-lt-fail',JSON.stringify(o));}catch(e){}};
+const LTs={run:null,ctl:null,ctlApp:null,css:false,unlocked:false,timer:null};
+const ltPct=(a,p)=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p/100*s.length))];};
+const ltMs=v=>v==null?'n/a':(v>=1000?(v/1000).toFixed(2)+' s':Math.round(v)+' ms');
+const ltSleep=ms=>new Promise(res=>{const r=LTs.run;const t=setTimeout(res,ms);if(r)r.timers.push(t);});
+function ltCss(){
+  if(LTs.css)return;LTs.css=true;const st=document.createElement('style');
+  st.textContent="body.lt{background:#0B0530;overflow:auto}.lt{max-width:780px;margin:0 auto;padding:26px 18px 60px;font:500 15px/1.55 'Inter'}"+
+  ".lt h1{font:800 26px/1.1 'Inter';margin:0 0 4px}.lt .sub{color:rgba(255,255,255,.55);margin-bottom:18px}"+
+  ".lt .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:18px;margin-bottom:14px}"+
+  ".lt label{display:block;font:700 12px/1 'Inter';letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin:12px 0 6px}"+
+  ".lt input,.lt select{width:100%;background:#120A48;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:11px 12px;font:600 16px 'Inter'}"+
+  ".lt button{font:800 14px 'Inter';letter-spacing:.08em;text-transform:uppercase;border:0;border-radius:10px;padding:13px 18px;margin:12px 8px 0 0;cursor:pointer;background:#6404DA;color:#fff}"+
+  ".lt button.go{background:#04D3AA;color:#120A48}.lt button.stop{background:#FA6496;color:#120A48}.lt button.ghost{background:transparent;border:1px solid rgba(255,255,255,.3)}.lt button:disabled{opacity:.35;cursor:default}"+
+  ".lt .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lt .mono{font:600 13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:rgba(255,255,255,.85)}"+
+  ".lt .ok{color:#04D3AA}.lt .bad{color:#FA6496}.lt .warn{color:#FFC857}.lt table{width:100%;border-collapse:collapse;margin-top:6px}.lt td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}.lt td:last-child{text-align:right;font-weight:700}"+
+  ".lt .big{font:800 30px/1 'Inter'}.lt a{color:#04D3AA}.lt small{color:rgba(255,255,255,.5)}";
+  document.head.appendChild(st);
+}
+const ltEl=id=>document.getElementById(id);
+Screens.lt={
+  mount(){setBody('lt');ltCss();document.title='Load test';this.gate();},
+  unmount(){if(LTs.run)ltStop('left the page');if(LTs.ctlApp){try{LTs.ctlApp.delete();}catch(e){}LTs.ctlApp=null;LTs.ctl=null;}},
+  gate(msg){
+    app().innerHTML='<div class="lt"><h1>Load test</h1><div class="sub">Restricted. Enter the PIN.</div><div class="card"><label>PIN</label><input id="ltPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><button class="go" id="ltGo">Unlock</button><div id="ltMsg" class="bad" style="margin-top:10px">'+esc(msg||'')+'</div></div></div>';
+    const go=async()=>{
+      const f=ltFailGet();if(f.until&&f.until>Date.now()){ltEl('ltMsg').textContent='Locked. Try again in '+Math.ceil((f.until-Date.now())/60000)+' min.';return;}
+      const h=await sha256hex(LT.SALT+ltEl('ltPin').value);
+      if(h===LT.HASH){ltFailSet({});LTs.unlocked=true;Screens.lt.console();}
+      else{const n=(f.n||0)+1;if(n>=5){ltFailSet({n:0,until:Date.now()+10*60000});ltEl('ltMsg').textContent='Too many tries. Locked for 10 min.';}
+        else{ltFailSet({n:n,until:0});ltEl('ltMsg').textContent='Wrong PIN. '+(5-n)+' tries left.';}ltEl('ltPin').value='';}
+    };
+    ltEl('ltGo').onclick=go;ltEl('ltPin').onkeydown=e=>{if(e.key==='Enter')go();};ltEl('ltPin').focus();
+  },
+  console(){
+    if(typeof firebase==='undefined'){app().innerHTML='<div class="lt"><h1>Load test</h1><div class="card bad">The Firebase library did not load. Check the network and reload.</div></div>';return;}
+    if(!LTs.ctl){LTs.ctlApp=firebase.initializeApp(FB_CFG,'lt-ctl-'+Date.now().toString(36));LTs.ctl=LTs.ctlApp.database();}
+    const base=location.origin+location.pathname;
+    app().innerHTML='<div class="lt"><h1>Load test</h1><div class="sub">Real Firebase connections, writes only under <b>'+LT.TEST_ROOT+'</b>. The live show data is not touched.</div>'+
+    '<div class="card"><div class="row"><div><label>Simulated voters (max '+LT.MAX_VOTERS+')</label><input id="ltN" type="number" min="10" max="'+LT.MAX_VOTERS+'" value="150"></div>'+
+    '<div><label>Voting window per line (seconds)</label><input id="ltSp" type="number" min="3" max="40" value="10"></div></div>'+
+    '<div class="row"><div><label>Mode</label><select id="ltMode"><option value="auto">Auto run (script drives 3 lines and finale)</option><option value="follow">Follow (you drive the test stage and controls)</option></select></div>'+
+    '<div><label>Hard stop after (minutes, max '+LT.MAX_MIN+')</label><input id="ltMax" type="number" min="1" max="'+LT.MAX_MIN+'" value="6"></div></div>'+
+    '<div id="ltInfo" class="mono" style="margin-top:12px"></div>'+
+    '<button class="go" id="ltStart">Start</button><button class="stop" id="ltStop" disabled>Stop now</button><button class="ghost" id="ltClear">Clear test data</button></div>'+
+    '<div id="ltConfirm"></div>'+
+    '<div class="card"><div class="mono" id="ltStat">Idle.</div></div><div id="ltRep"></div>'+
+    '<div class="card"><small>Follow mode: open <a href="'+base+'?stage&test" target="_blank">'+base+'?stage&amp;test</a> and <a href="'+base+'?fac&test" target="_blank">?fac&amp;test</a>. They use the test path and show a TEST DATABASE tag. One browser tab holds up to '+LT.MAX_VOTERS+' connections, run a second tab on another computer to go higher.</small></div></div>';
+    ltEl('ltStart').onclick=ltPrepare;ltEl('ltStop').onclick=()=>ltStop('stopped by you');
+    ltEl('ltClear').onclick=async()=>{try{await LTs.ctl.ref(LT.TEST_ROOT).remove();ltEl('ltStat').textContent='Test data cleared.';}catch(e){ltEl('ltStat').textContent='Clear failed: '+e.message;}};
+    ltRefreshInfo();
+  }
+};
+async function ltRuns(){
+  const s=await LTs.ctl.ref(LT.META+'/runs').once('value');const v=s.val()||{};const now=Date.now(),day=now-24*3600*1000;
+  const list=Object.keys(v).map(k=>v[k]).filter(x=>x&&typeof x.ts==='number');
+  return {today:list.filter(x=>x.ts>day).length,last:list.reduce((m,x)=>Math.max(m,x.ts),0)};
+}
+async function ltRefreshInfo(){
+  const el=ltEl('ltInfo');if(!el)return;
+  try{const r=await ltRuns();const wait=r.last?Math.max(0,r.last+LT.COOLDOWN_MIN*60000-Date.now()):0;
+    el.innerHTML='Runs in the last 24 h: <b>'+r.today+'</b> of '+LT.MAX_RUNS_DAY+(wait?' <span class="warn">· cooldown '+Math.ceil(wait/60000)+' min</span>':'');
+    LTs.limit={today:r.today,wait:wait};
+  }catch(e){LTs.limit=null;el.innerHTML='<span class="bad">Cannot read '+LT.META+'/runs: '+esc(e.message)+'</span><br>Your database rules block this path. Add read and write rules for <b>'+LT.META+'</b> and <b>'+LT.TEST_ROOT+'</b>, then reload.';}
+}
+function ltPrepare(){
+  const n=Math.max(10,Math.min(LT.MAX_VOTERS,parseInt(ltEl('ltN').value)||0)),sp=Math.max(3,Math.min(40,parseInt(ltEl('ltSp').value)||10)),
+    mx=Math.max(1,Math.min(LT.MAX_MIN,parseInt(ltEl('ltMax').value)||6)),mode=ltEl('ltMode').value;
+  const L=LTs.limit;
+  if(!L){ltEl('ltConfirm').innerHTML='<div class="card bad">Cannot start: run limits cannot be read from the database (see above).</div>';return;}
+  if(L.today>=LT.MAX_RUNS_DAY){ltEl('ltConfirm').innerHTML='<div class="card bad">Daily limit reached ('+LT.MAX_RUNS_DAY+' runs per 24 h).</div>';return;}
+  if(L.wait){ltEl('ltConfirm').innerHTML='<div class="card warn">Cooldown: wait '+Math.ceil(L.wait/60000)+' more minute(s).</div>';return;}
+  const mb=n*(mode==='auto'?0.06:0.12*mx/6),cost=mb/1000;
+  ltEl('ltConfirm').innerHTML='<div class="card"><b>Confirm run</b><div class="mono" style="margin-top:8px">'+n+' voters · '+(mode==='auto'?'auto run, about '+Math.round(((sp+9.5)*3+20)/60*10)/10+' min':'follow, up to '+mx+' min')+'\nEstimated download: about '+mb.toFixed(1)+' MB, roughly $'+cost.toFixed(3)+' at $1 per GB\nWrites go to '+LT.TEST_ROOT+' only</div><button class="go" id="ltOk">Run it</button><button class="ghost" id="ltNo">Cancel</button></div>';
+  ltEl('ltNo').onclick=()=>{ltEl('ltConfirm').innerHTML='';};
+  ltEl('ltOk').onclick=()=>{ltEl('ltConfirm').innerHTML='';ltStart({n:n,spread:sp,maxMin:mx,mode:mode});};
+}
+function ltStat(){
+  const r=LTs.run;if(!r)return;const s=r.s,el=ltEl('ltStat');if(!el)return;
+  const conn=r.bots.filter(b=>b.connected).length;
+  el.textContent='Phase: '+r.phase+'\nElapsed: '+Math.round((Date.now()-r.t0)/1000)+' s of max '+Math.round(r.maxMs/1000)+' s\nConnected: '+conn+' of '+r.n+'\nVotes sent: '+s.sent+' · acked: '+s.acked.length+' · refused: '+s.denied+'\nVotes seen by the stage listener: '+s.recv+'\nState updates seen by bots: '+s.stateSeen;
+}
+async function ltStart(o){
+  if(LTs.run)return;
+  const id='r'+Date.now().toString(36);
+  const run=LTs.run={id:id,n:o.n,spread:o.spread,mode:o.mode,maxMs:o.maxMin*60000,t0:Date.now(),phase:'starting',bots:[],timers:[],stop:false,apps:[],qAtt:{},sentAt:{},offset:0,
+    s:{sent:0,acked:[],ackT:[],denied:0,lastErr:'',recv:0,recvLat:[],stateLat:[],stateSeen:0,bytes:0,connectMs:[],presAck:[],disc:0,peak:0}};
+  ltEl('ltStart').disabled=true;ltEl('ltStop').disabled=false;ltEl('ltRep').innerHTML='';
+  LTs.timer=setInterval(ltStat,500);
+  run.hard=setTimeout(()=>ltStop('hard stop reached'),run.maxMs);
+  try{
+    await LTs.ctl.ref(LT.META+'/runs/'+id).set({ts:SV(),n:o.n,mode:o.mode});
+    const monApp=firebase.initializeApp(FB_CFG,'lt-mon-'+id);run.apps.push(monApp);const mon=run.mon=monApp.database();
+    mon.ref('.info/serverTimeOffset').on('value',s=>{run.offset=s.val()||0;});
+    const root=mon.ref(LT.TEST_ROOT);
+    run.phase='resetting test data';
+    await root.child('votes').remove();await root.child('presence').remove();
+    if(o.mode==='auto'){
+      const qs=demoQuestions().slice(0,3).map(q=>Object.assign({},q,{status:'waiting'}));
+      await root.child('state').set(clean({view:'lobby',activeIdx:-1,blank:false,joinUrl:'',headline:'auto',sessionStart:SV(),ts:SV(),questions:qs}));
+    }else{
+      await root.child('state').transaction(cur=>cur===null?clean({view:'lobby',activeIdx:-1,blank:false,joinUrl:'',headline:'auto',sessionStart:SV(),ts:SV(),questions:demoQuestions().map(q=>Object.assign({},q,{status:'waiting'}))}):undefined);
+    }
+    // monitor: acts like the big screen
+    root.child('state').on('value',s=>{const v=s.val();if(!v)return;normState(v).questions.forEach(q=>{
+      if(run.qAtt[q.id])return;run.qAtt[q.id]=1;
+      root.child('votes/'+q.id).on('child_added',x=>{run.s.recv++;run.s.bytes+=60;const t=run.sentAt[x.key+'|'+q.id];if(t)run.s.recvLat.push(Date.now()-t);});});});
+    root.child('presence').on('child_added',()=>{run.s.bytes+=40;});
+    run.phase='connecting voters';
+    const per=25;
+    for(let i=0;i<o.n&&!run.stop;i+=per){
+      for(let j=i;j<Math.min(o.n,i+per);j++)ltBot(run,j);
+      await ltSleep(350);
+    }
+    const tw=Date.now();while(!run.stop&&run.bots.filter(b=>b.connected).length<o.n&&Date.now()-tw<20000)await ltSleep(300);
+    if(run.stop)return;
+    run.s.peak=run.bots.filter(b=>b.connected).length;
+    if(o.mode==='auto')await ltAuto(run);
+    else{run.phase='following your stage and controls (press Stop now when done)';}
+  }catch(e){
+    run.s.lastErr=e&&e.message||String(e);run.fatal=run.s.lastErr;ltStop('error');
+  }
+}
+function ltBot(run,i){
+  const s=run.s,vid='ltbot-'+run.id+'-'+i,name='lt-'+run.id+'-'+i;
+  let app;try{app=firebase.initializeApp(FB_CFG,name);}catch(e){s.lastErr=e.message;return;}
+  run.apps.push(app);const d=app.database(),root=d.ref(LT.TEST_ROOT);
+  const b={i:i,vid:vid,connected:false,everConnected:false,t0:Date.now(),voted:{},offset:0};run.bots.push(b);
+  d.ref('.info/serverTimeOffset').on('value',x=>{b.offset=x.val()||0;});
+  d.ref('.info/connected').on('value',x=>{
+    if(x.val()){if(!b.everConnected){b.everConnected=true;s.connectMs.push(Date.now()-b.t0);const ts=Date.now();
+        root.child('presence/'+vid).set(SV()).then(()=>s.presAck.push(Date.now()-ts)).catch(e=>{s.denied++;s.lastErr=e.message;});}
+      b.connected=true;}
+    else if(b.everConnected){if(b.connected)s.disc++;b.connected=false;}});
+  root.child('state').on('value',x=>{
+    const v=x.val();if(!v)return;s.stateSeen++;s.bytes+=JSON.stringify(v).length;
+    if(v.ts&&typeof v.ts==='number'){const l=Date.now()+b.offset-v.ts;if(l>-5000)s.stateLat.push(Math.max(0,l));}
+    normState(v).questions.forEach(q=>{
+      if(!b.voted['w'+q.id]){b.voted['w'+q.id]=1;root.child('votes/'+q.id+'/'+vid).on('value',y=>{s.bytes+=40;});}
+      if(q.status==='open'&&!b.voted[q.id]){b.voted[q.id]=1;
+        const delay=Math.random()*run.spread*1000,r=Math.random(),code=r<.4?'basware':r<.8?'competitor':'notsure';
+        const t=setTimeout(()=>{if(run.stop||!b.connected)return;const ts=Date.now();run.sentAt[vid+'|'+q.id]=ts;s.sent++;
+          root.child('votes/'+q.id+'/'+vid).set(code).then(()=>{s.acked.push(1);s.ackT.push(Date.now()-ts);}).catch(e=>{s.denied++;s.lastErr=e.message;});},delay);
+        run.timers.push(t);}
+    });
+  });
+}
+async function ltAuto(run){
+  const root=run.mon.ref(LT.TEST_ROOT),sp=run.spread;const qn=3;
+  const step=(view,idx,status)=>{const p={ts:SV(),view:view};
+    if(view==='question'){p.activeIdx=idx;p['questions/'+idx+'/status']=status;for(let j=idx+1;j<qn;j++)p['questions/'+j+'/status']='waiting';}
+    else if(view==='lobby'){p.activeIdx=-1;for(let j=0;j<qn;j++)p['questions/'+j+'/status']='waiting';}
+    return root.child('state').update(clean(p));};
+  run.phase='lobby';await step('lobby');await ltSleep(3000);
+  for(let i=0;i<qn&&!run.stop;i++){
+    run.phase='line '+(i+1)+' on screen';await step('question',i,'waiting');await ltSleep(1500);
+    run.phase='line '+(i+1)+' voting open';await step('question',i,'open');await ltSleep(sp*1000+4000);
+    run.phase='line '+(i+1)+' closed';await step('question',i,'closed');await ltSleep(1000);
+    run.phase='line '+(i+1)+' results';await step('question',i,'results');await ltSleep(1500);
+    run.phase='line '+(i+1)+' reveal';await step('question',i,'revealed');await ltSleep(1500);
+  }
+  if(run.stop)return;
+  run.phase='finale';await step('finale');await ltSleep(2500);
+  run.phase='settling';await ltSleep(4000);
+  ltStop('finished');
+}
+async function ltStop(reason){
+  const run=LTs.run;if(!run||run.done)return;run.done=true;run.stop=true;run.reason=reason;
+  clearTimeout(run.hard);run.timers.forEach(clearTimeout);if(LTs.timer){clearInterval(LTs.timer);LTs.timer=null;}
+  ltStat();
+  const rep=ltReport(run);
+  try{if(run.mon){const root=run.mon.ref(LT.TEST_ROOT);await root.child('votes').remove();await root.child('presence').remove();}}catch(e){}
+  run.apps.forEach(a=>{try{a.delete();}catch(e){}});
+  LTs.run=null;
+  const st=ltEl('ltStart'),sp=ltEl('ltStop');if(st)st.disabled=false;if(sp)sp.disabled=true;
+  const el=ltEl('ltRep');if(el)el.innerHTML=rep;
+  const info=ltEl('ltStat');if(info)info.textContent='Finished ('+reason+'). Test votes and presence were cleared. Connections closed.';
+  ltRefreshInfo();
+}
+function ltReport(run){
+  const s=run.s,n=run.n,conn=s.peak||run.bots.filter(b=>b.everConnected).length,ever=run.bots.filter(b=>b.everConnected).length;
+  const row=(k,v,cls)=>'<tr><td>'+k+'</td><td class="'+(cls||'')+'">'+v+'</td></tr>';
+  const checks=[];const full=run.mode==='auto'&&run.reason==='finished';
+  checks.push(['Connected '+ever+' of '+n,ever>=Math.ceil(n*.99)]);
+  checks.push(['No writes refused by the rules',s.denied===0]);
+  checks.push(['No dropped connections',s.disc===0]);
+  const vp=ltPct(s.ackT,95);checks.push(['Vote write p95 under 2 s',vp==null||vp<2000]);
+  const sp=ltPct(s.stateLat,95);checks.push(['Screen change reaches phones, p95 under 2 s',sp==null||sp<2000]);
+  if(s.acked.length)checks.push(['Every acknowledged vote reached the stage listener',s.recv>=s.acked.length]);
+  if(full)checks.push(['Votes were cast',s.sent>0]);
+  const pass=checks.every(c=>c[1])&&!run.fatal&&(run.mode==='follow'||full);
+  const mb=s.bytes*(1+0.2)/1e6;
+  let h='<div class="card"><div class="big '+(pass?'ok':'bad')+'">'+(pass?'PASS':'DID NOT PASS')+'</div><div class="sub" style="margin:6px 0 0">'+esc(run.reason)+(run.mode==='auto'&&!full?' (the scripted run did not complete)':'')+'</div>'+
+    '<table>'+checks.map(c=>'<tr><td>'+esc(c[0])+'</td><td class="'+(c[1]?'ok':'bad')+'">'+(c[1]?'ok':'fail')+'</td></tr>').join('')+'</table></div>'+
+    '<div class="card"><table>'+
+    row('Voters requested / connected',n+' / '+ever)+
+    row('Time to connect p50 / p95 / max',ltMs(ltPct(s.connectMs,50))+' / '+ltMs(ltPct(s.connectMs,95))+' / '+ltMs(ltPct(s.connectMs,100)))+
+    row('Presence write p50 / p95',ltMs(ltPct(s.presAck,50))+' / '+ltMs(ltPct(s.presAck,95)))+
+    row('Votes sent / acknowledged / refused',s.sent+' / '+s.acked.length+' / '+s.denied)+
+    row('Vote write p50 / p95 / max',ltMs(ltPct(s.ackT,50))+' / '+ltMs(ltPct(s.ackT,95))+' / '+ltMs(ltPct(s.ackT,100)))+
+    row('Vote to stage listener p50 / p95 / max',ltMs(ltPct(s.recvLat,50))+' / '+ltMs(ltPct(s.recvLat,95))+' / '+ltMs(ltPct(s.recvLat,100)))+
+    row('Screen change to phone p50 / p95 / max',ltMs(ltPct(s.stateLat,50))+' / '+ltMs(ltPct(s.stateLat,95))+' / '+ltMs(ltPct(s.stateLat,100)))+
+    row('Dropped connections',s.disc)+
+    row('Approx downloaded (all voters + stage)',mb.toFixed(2)+' MB, about $'+(mb/1000).toFixed(4))+'</table></div>';
+  const hints=[];
+  if(ever<n)hints.push('Only '+ever+' of '+n+' connected. On the Spark plan the cap is 100 simultaneous connections, on Blaze it is 200,000. Confirm the project is on Blaze and that this page points at that project.');
+  if(s.denied)hints.push('Writes were refused: '+esc(s.lastErr)+'. Add rules that allow read and write on '+LT.TEST_ROOT+' and '+LT.META+'.');
+  if(run.fatal)hints.push('Run aborted: '+esc(run.fatal));
+  if(s.disc)hints.push('Connections dropped during the run. Check the network on this computer before blaming Firebase.');
+  if(run.mode==='auto'&&!full)hints.push('The scripted run was stopped before the finale, so treat the numbers as partial.');
+  hints.push('This is a lower bound for the real show: your 300 phones are on separate networks and mobile signal, this test runs from one computer and one network.');
+  h+='<div class="card">'+hints.map(x=>'<div style="margin:6px 0">'+x+'</div>').join('')+'</div>';
+  return h;
+}
+
 function boot(){
   const q=new URLSearchParams(location.search);
   setInterval(()=>{if(S.dry)perfTick();},500);
   (function loopAll(){requestAnimationFrame(loopAll);if(S.screen!=='stage'&&S.screen!=='dry')frameTick();})();
   setInterval(()=>{if(document.hidden)frameTick();},400);   // hidden tabs: rAF is paused, keep state in sync
+  if(IS_TEST&&!q.has('loadtest')){const tg=document.createElement('div');tg.id='testTag';tg.textContent='TEST DATABASE';document.body.appendChild(tg);}
+  if(q.has('loadtest')){go('lt');return;}
   if(q.has('dry')){S.dry=true;go('dry');return;}
   if(q.has('join')){go('aud');return;}
   if(q.has('stage')){go('stage');return;}
